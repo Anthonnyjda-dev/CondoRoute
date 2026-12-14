@@ -1,0 +1,70 @@
+# Melhorias de front-end, perfis e gestão de usuários
+
+Registrado em 14/12/2026 a partir das orientações do responsável pelo projeto. Este documento descreve trabalho futuro; nenhuma funcionalidade foi implementada nesta tarefa documental.
+
+## Direção confirmada para o front-end
+
+Criar uma nova experiência de front-end que interprete o perfil autenticado (`superadmin`, `admin` ou `porter`) e apresente navegação, telas e ações adequadas a ele. Preservar a identidade visual atual do CondoRoute, com uma apresentação mais intuitiva e menos genérica — descrita pelo responsável como ter menos “cara de IA”. Uma revisão mais aprofundada de UX/UI está prevista para depois, sem data definida.
+
+A adaptação visual deve acompanhar as permissões do backend, preservando sessões, CSRF, isolamento por condomínio e revogação dos links. Ocultar um menu não substitui a autorização das rotas.
+
+Hoje o login encaminha todos os perfis para `/dashboard`, usando o mesmo template. Os dados são filtrados por condomínio para usuários não globais, mas o porteiro ainda vê elementos de administração inadequados ao seu trabalho. A nova experiência precisa resolver essa diferença entre interface e permissões.
+
+## Experiência pretendida por perfil
+
+| Perfil | Público e alcance pretendidos | Situação da definição |
+| --- | --- | --- |
+| Porteiro (`porter`) | Acesso somente à área de Portaria e QR Code, no condomínio ao qual está vinculado. | Proposta inicial; o responsável discutirá as permissões com os demais integrantes na reunião. |
+| Admin (`admin`) | Proposta de uso pelo síndico, com visão geral do próprio condomínio e possibilidade de cadastrar lotes. | Visão inicial do responsável; detalhes das demais ações ainda precisam ser definidos. |
+| Superadmin (`superadmin`) | Uso pelo responsável e pela equipe, com gestão global pelo dashboard. | Direção solicitada; operações específicas ainda exigem detalhamento. |
+
+O superadmin permanece global. O admin representa a gestão de um condomínio. A expressão “gerenciar tudo” define o alcance administrativo pretendido, mas não elimina controles de segurança, auditoria ou preservação dos dados.
+
+O código atual utiliza a entidade `House` para residências, identificadas por quadra e número. O cadastro de “lotes” mencionado para o admin precisa ser alinhado a essa nomenclatura; ainda não foi decidida a criação de uma entidade separada.
+
+## Redefinição de senha pelo superadmin
+
+Requisito solicitado: adicionar ao superadmin a funcionalidade de redefinir a senha de usuários.
+
+O sistema atual armazena hashes de senha e não oferece esse fluxo. Redefinir significa estabelecer uma nova senha; a senha original não deve ser exibida ou recuperada do hash.
+
+Antes da implementação, definir:
+
+- Quais contas o superadmin poderá redefinir, incluindo sua própria conta e outros superadmins.
+- Como a pessoa receberá o novo acesso e se haverá troca obrigatória no próximo login.
+- Como tratar sessões existentes após a redefinição.
+
+A implementação deverá preservar a política de senha, a autorização no backend e o CSRF, e registrar a operação sem incluir senhas nos eventos de auditoria. Esses são critérios técnicos de continuidade com os controles do projeto; os detalhes do fluxo ainda estão abertos.
+
+## Visualização dos usuários no MySQL Workbench
+
+Problema relatado: o responsável não consegue visualizar `users` no MySQL Workbench e deseja melhorar a consulta dos usuários cadastrados.
+
+O modelo atual declara a tabela `users`, e a página “Usuários e permissões” consulta usuários pelo banco da aplicação. Isso não confirma qual instância ou schema está selecionado no Workbench. Não houve conexão ao banco nem diagnóstico do Workbench nesta tarefa.
+
+O Compose inspecionado usa MySQL no serviço `db`, sem publicação de uma porta desse serviço para o host. A aplicação também admite SQLite fora dessa configuração. Esses fatos são pontos para investigação, não uma conclusão sobre a causa do problema relatado.
+
+Próxima investigação proposta:
+
+1. Confirmar qual banco a aplicação em execução utiliza, sem expor credenciais.
+2. Comparar a instância e o schema acessados pela aplicação e pelo Workbench.
+3. Verificar conectividade, permissões e atualização da lista de tabelas.
+4. Documentar a configuração necessária para consultar os usuários existentes, preservando os dados.
+
+Não há decisão de criar outro banco, migrar dados ou instalar uma nova ferramenta de administração. A necessidade relatada é conseguir visualizar os registros existentes.
+
+## Reunião sobre a stack do front-end
+
+O responsável informou uma reunião com os colaboradores para o dia seguinte à conversa, previsto como 15/12/2026. Nela será decidida a stack do front-end para apoiar uma interface mais intuitiva e com menos aparência genérica.
+
+Até essa definição, a stack implementada permanece FastAPI com Jinja, HTML, CSS e JavaScript. Não foi escolhido framework substituto nem autorizada uma migração nesta tarefa.
+
+Pauta a confirmar com a equipe:
+
+- Stack do front-end e integração com a autenticação existente.
+- Limites exatos da área do porteiro e das ações sobre QR Codes.
+- Atribuições do síndico/admin e significado de lotes no modelo atual.
+- Escopo da gestão global, incluindo eventual criação de outros superadmins, indisponível no formulário atual.
+- Fluxo de redefinição de senha e prioridade da investigação do Workbench.
+
+Após a reunião, registrar as decisões em [02_DECISOES.md](02_DECISOES.md), atualizar as questões em [05_DUVIDAS_E_PENDENCIAS.md](05_DUVIDAS_E_PENDENCIAS.md) e revisar este documento. Não registrar sugestões discutidas como aprovadas sem confirmação.

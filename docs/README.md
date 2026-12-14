@@ -8,6 +8,7 @@
    - [`02_GUIA_LINUX.md`](02_GUIA_LINUX.md) — Fedora e outras distribuições Linux.
 3. Consulte [`03_RECUPERAR_BANCO.md`](03_RECUPERAR_BANCO.md) somente se o MySQL apresentar erro de senha ou se for necessário preservar um banco existente.
 4. Use [`04_PROMPT_MESTRE_CONDOROUTE.md`](04_PROMPT_MESTRE_CONDOROUTE.md) como referência interna do contexto e dos requisitos usados na reconstrução do sistema.
+5. Consulte a [memória do projeto em `contexto/`](contexto/README.md) para retomar o propósito, as decisões, a stack, o estado verificado e as dúvidas abertas.
 
 ## O que não pertence à pasta `docs`
 
