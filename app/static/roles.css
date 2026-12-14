@@ -1,0 +1,12 @@
+.login-areas{border:0;margin:17px 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.login-areas legend{font-size:12px;font-weight:700;color:#455d6e;margin-bottom:8px}
+.login-areas label{margin:0;cursor:pointer}
+.login-areas input{position:absolute;opacity:0;width:1px;height:1px}
+.login-areas span{display:block;min-height:69px;border:1.5px solid #cbd9e2;border-radius:9px;padding:12px;background:#fff;color:#142b3c}
+.login-areas small{display:block;margin-top:5px;font-size:10px;font-weight:400;color:#718294}
+.login-areas input:checked+span{border-color:#087e65;background:#e7f8ef;box-shadow:0 0 0 2px #087e6522}
+.login-areas input:focus-visible+span{outline:3px solid #0eac82;outline-offset:2px}
+.porter-intro{margin-bottom:18px;padding:20px 23px;background:#063e39;border-radius:14px;color:#fff}
+.porter-intro h2{margin:8px 0;font-size:22px;color:#fff}
+.porter-intro p{margin:0;color:#d5eee6;line-height:1.5}
+@media(max-width:650px){.login-areas{grid-template-columns:1fr 1fr}.sidebar-bottom{display:block;margin-top:10px;padding:10px 5px}.porter-intro{padding:18px}}

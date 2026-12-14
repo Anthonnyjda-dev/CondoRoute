@@ -123,6 +123,7 @@ def login_post(
     request: Request,
     email: str = Form(...),
     password: str = Form(...),
+    area: str = Form("admin"),
     csrf_token: str = Form(...),
     db: Session = Depends(db_dep),
 ):
@@ -130,10 +131,12 @@ def login_post(
     u = db.query(User).filter_by(email=email.strip().lower(), active=True).first()
     if not u or not verify_password(password, u.password_hash):
         return page(request, "login.html", error="E-mail ou senha inválidos.")
+    if area not in ("admin", "porter") or (u.role == "porter") != (area == "porter"):
+        return page(request, "login.html", error="Selecione a área correspondente à sua conta.")
     request.session.clear()
     request.session["uid"] = u.id
     csrf(request)
-    return redirect("/dashboard")
+    return redirect("/portaria" if u.role == "porter" else "/dashboard")
 
 
 @app.post("/logout")
@@ -151,6 +154,8 @@ def root(request: Request):
 @app.get("/dashboard")
 def dashboard(request: Request, db: Session = Depends(db_dep)):
     u = require(request, db)
+    if u.role == "porter":
+        return redirect("/portaria")
     condos = (
         db.query(Condo).all()
         if u.role == "superadmin"
@@ -175,6 +180,8 @@ def dashboard(request: Request, db: Session = Depends(db_dep)):
 @app.get("/manage")
 def manage(request: Request, db: Session = Depends(db_dep)):
     u = require(request, db)
+    if u.role not in ("superadmin", "admin"):
+        raise HTTPException(403)
     condos = (
         db.query(Condo).order_by(Condo.name).all()
         if u.role == "superadmin"
@@ -420,6 +427,8 @@ def portaria(request: Request, db: Session = Depends(db_dep)):
 @app.get("/condominios/{cid}")
 def condo_detail(cid: int, request: Request, db: Session = Depends(db_dep)):
     u = require(request, db)
+    if u.role not in ("superadmin", "admin"):
+        raise HTTPException(403)
     c = db.get(Condo, cid)
     if not c or not allowed(u, cid):
         raise HTTPException(404, "Condomínio não encontrado")
