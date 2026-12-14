@@ -8,13 +8,13 @@ Criar uma nova experiência de front-end que interprete o perfil autenticado (`s
 
 A adaptação visual deve acompanhar as permissões do backend, preservando sessões, CSRF, isolamento por condomínio e revogação dos links. Ocultar um menu não substitui a autorização das rotas.
 
-Hoje o login encaminha todos os perfis para `/dashboard`, usando o mesmo template. Os dados são filtrados por condomínio para usuários não globais, mas o porteiro ainda vê elementos de administração inadequados ao seu trabalho. A nova experiência precisa resolver essa diferença entre interface e permissões.
+Na branch `feat/painel-porteiro`, o login passa a oferecer a escolha visual entre Admin e Porteiro. O backend confere essa escolha contra o perfil real salvo no banco; superadmin e admin usam Admin. O porteiro é enviado para `/portaria`, que apresenta um painel próprio com a identidade visual existente. Admin e superadmin continuam no `/dashboard`. A rota `/dashboard` redireciona porteiros para `/portaria`; `/manage` e `/condominios/{id}` passam a bloquear porteiros no backend.
 
 ## Experiência pretendida por perfil
 
 | Perfil | Público e alcance pretendidos | Situação da definição |
 | --- | --- | --- |
-| Porteiro (`porter`) | Acesso somente à área de Portaria e QR Code, no condomínio ao qual está vinculado. | Proposta inicial; o responsável discutirá as permissões com os demais integrantes na reunião. |
+| Porteiro (`porter`) | Acesso somente à área de Portaria e QR Code, no condomínio ao qual está vinculado. | Implementação inicial na branch `feat/painel-porteiro`; detalhes finos das ações ainda podem ser revistos pela equipe. |
 | Admin (`admin`) | Proposta de uso pelo síndico, com visão geral do próprio condomínio e possibilidade de cadastrar lotes. | Visão inicial do responsável; detalhes das demais ações ainda precisam ser definidos. |
 | Superadmin (`superadmin`) | Uso pelo responsável e pela equipe, com gestão global pelo dashboard. | Direção solicitada; operações específicas ainda exigem detalhamento. |
 

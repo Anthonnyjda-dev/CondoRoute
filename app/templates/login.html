@@ -1,1 +1,19 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entrar · CondoRoute</title><link rel="stylesheet" href="/static/style.css"></head><body class="loginbody"><main class="login-card"><div class="brand dark"><span class="logo">⌖</span> Condo<span>Route</span></div><div class="eyebrow">ACESSO RESTRITO</div><h1>Bem-vindo de volta</h1><p class="subheading">Entre com suas credenciais para administrar as portarias e os destinos.</p>{% if error %}<div class="alert">{{error}}</div>{% endif %}<form method="post" action="/login"><input type="hidden" name="csrf_token" value="{{csrf}}"><label>E-mail corporativo<input type="email" required name="email" autocomplete="username" placeholder="voce@empresa.com"></label><label>Senha<input type="password" required name="password" autocomplete="current-password" placeholder="Sua senha"></label><button class="btn full">Entrar no painel →</button></form><p class="footnote">Primeiro acesso: configure ADMIN_EMAIL e ADMIN_PASSWORD no arquivo .env.</p></main></body></html>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entrar · CondoRoute</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/roles.css"></head>
+<body class="loginbody"><main class="login-card">
+  <div class="brand dark"><span class="logo">⌖</span> Condo<span>Route</span></div>
+  <div class="eyebrow">ACESSO RESTRITO</div><h1>Bem-vindo de volta</h1>
+  <p class="subheading">Escolha sua área e entre com os dados da sua conta.</p>
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/login">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <fieldset class="login-areas"><legend>Área de acesso</legend>
+      <label><input type="radio" name="area" value="admin" required checked><span>Admin<small>Gestão do condomínio</small></span></label>
+      <label><input type="radio" name="area" value="porter" required><span>Porteiro<small>Portaria e QR Code</small></span></label>
+    </fieldset>
+    <label>E-mail<input type="email" required name="email" autocomplete="username" placeholder="Seu e-mail"></label>
+    <label>Senha<input type="password" required name="password" autocomplete="current-password" placeholder="Sua senha"></label>
+    <button class="btn full">Entrar no painel →</button>
+  </form>
+  <p class="footnote">A área escolhida deve corresponder ao perfil da sua conta. Primeiro acesso administrativo: configure ADMIN_EMAIL e ADMIN_PASSWORD no .env.</p>
+</main></body></html>
