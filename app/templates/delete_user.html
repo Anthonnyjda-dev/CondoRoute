@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block subtitle %}Confira a conta antes de confirmar a exclusão.{% endblock %}
+{% block body %}
+<section class="panel">
+  <h3>{{ member.name }}</h3>
+  <p><strong>E-mail:</strong> {{ member.email }}</p>
+  <p><strong>Perfil:</strong> {{ {'superadmin': 'Superadmin', 'admin': 'Administrador', 'porter': 'Porteiro'}.get(member.role, member.role) }}</p>
+  <p><strong>Condomínio:</strong> {{ condo.name if condo else 'Global' }}</p>
+  <div class="warning-box">
+    Esta ação exclui a conta definitivamente e impede novos acessos, inclusive pelas sessões existentes.
+    O histórico de auditoria, os cadastros do condomínio e os QR Codes serão preservados.
+  </div>
+  <form method="post" action="/users/{{ member.id }}/delete">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label for="confirm-delete">Confirmar exclusão de {{ member.name }}</label>
+    <select id="confirm-delete" name="confirm_delete" required>
+      <option value="">Selecione para confirmar</option>
+      <option value="true">Sim, excluir esta conta definitivamente</option>
+    </select>
+    <p><button class="btn danger" type="submit">Excluir usuário</button> <a class="btn white" href="/usuarios">Cancelar</a></p>
+  </form>
+</section>
+{% endblock %}

@@ -25,6 +25,7 @@ Registro inicial em 14/12/2026. As perguntas abaixo organizam assuntos ainda sem
 
 - Front-end adaptado a superadmin, admin e porteiro, preservando a identidade visual; stack ainda a decidir pela equipe.
 - Redefinição de senha pelo superadmin, com detalhes do fluxo a definir.
+- Validar os testes de integração e integrar a branch `feat/exclusao-usuarios`, com exclusão definitiva por admin e superadmin. Desativação reversível permanece pendente. Ver relatório em `08_ENTREGA_EXCLUSAO_USUARIOS.md`.
 - Investigação da dificuldade de visualizar `users` no MySQL Workbench, sem causa confirmada.
 
 - HTTPS, domínio e `PUBLIC_BASE_URL` acessível aos celulares do piloto.

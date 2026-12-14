@@ -11,6 +11,7 @@ Esta pasta reúne a memória do projeto para a equipe e para novas sessões de t
 5. [Dúvidas e pendências](05_DUVIDAS_E_PENDENCIAS.md): questões abertas e trabalho ainda necessário.
 6. [Continuidade do trabalho](06_CONTINUIDADE.md): como retomar e manter esta memória.
 7. [Melhorias de front-end e perfis](07_MELHORIAS_FRONTEND_E_PERFIS.md): experiência por perfil, redefinição de senha, consulta no Workbench e pauta da reunião sobre a stack.
+8. [Entrega de exclusão de usuários](08_ENTREGA_EXCLUSAO_USUARIOS.md): implementação em branch separada, verificações e pendências para integração.
 
 ## Como interpretar estes documentos
 
