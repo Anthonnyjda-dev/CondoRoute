@@ -36,6 +36,24 @@ Antes da implementação, definir:
 
 A implementação deverá preservar a política de senha, a autorização no backend e o CSRF, e registrar a operação sem incluir senhas nos eventos de auditoria. Esses são critérios técnicos de continuidade com os controles do projeto; os detalhes do fluxo ainda estão abertos.
 
+## Exclusão de usuários por admin e superadmin
+
+Requisito adicional solicitado em 14/12/2026: disponibilizar exclusão de usuários no painel para os perfis admin e superadmin. O pedido surgiu da necessidade de remover uma conta de porteiro antes de uma nova implementação. Após a documentação inicial, o responsável também solicitou implementar a função. Ela foi preparada na branch `feat/exclusao-usuarios`; integração e validação completa ainda estão pendentes.
+
+A função deve respeitar o alcance dos perfis: admin somente no próprio condomínio e superadmin com alcance global. Porteiros não devem receber essa permissão. As verificações devem existir no backend e preservar CSRF e auditoria.
+
+Comportamento implementado nesta branch:
+
+- Exclusão definitiva da conta, expressamente indicada na confirmação, preservando auditoria e dados do condomínio. Desativação reversível, prevista no prompt mestre, permanece como funcionalidade distinta ainda pendente.
+- Admin exclui somente porteiros do próprio condomínio, seguindo a hierarquia já usada no cadastro. Superadmin exclui contas de qualquer condomínio e outros superadmins.
+- Exclusão da própria conta é bloqueada; a operação também protege o último superadmin ativo.
+- Uma página apresenta nome, e-mail, perfil e condomínio antes da confirmação explícita por POST com CSRF.
+- As requisições seguintes de uma sessão da conta removida deixam de encontrar um usuário válido e são rejeitadas.
+
+O pedido de remoção pontual não comprova que uma conta já foi excluída; o resultado operacional deve ser confirmado no banco utilizado pela aplicação.
+
+Os resultados e limitações da verificação estão em [08_ENTREGA_EXCLUSAO_USUARIOS.md](08_ENTREGA_EXCLUSAO_USUARIOS.md).
+
 ## Visualização dos usuários no MySQL Workbench
 
 Problema relatado: o responsável não consegue visualizar `users` no MySQL Workbench e deseja melhorar a consulta dos usuários cadastrados.

@@ -31,6 +31,7 @@ Origem: solicitação do responsável nesta conversa. Status: requisitos para tr
 - Criar uma experiência de front-end adequada aos três perfis: superadmin, admin e porteiro.
 - Preservar a identidade visual, buscando uma interface mais intuitiva e menos genérica. A revisão aprofundada de UX/UI ficará para uma etapa posterior.
 - Adicionar redefinição de senha ao perfil superadmin.
+- Disponibilizar exclusão de usuários para admin e superadmin, respeitando o escopo por condomínio. A implementação foi solicitada e preparada na branch `feat/exclusao-usuarios`; regras e limites constam em `07_MELHORIAS_FRONTEND_E_PERFIS.md` e `08_ENTREGA_EXCLUSAO_USUARIOS.md`.
 - Investigar e melhorar a consulta dos usuários existentes pelo MySQL Workbench; a tabela `users` não está visível para o responsável nessa ferramenta.
 - Deixar a escolha da stack do front-end para a reunião com os colaboradores, prevista para 15/12/2026.
 

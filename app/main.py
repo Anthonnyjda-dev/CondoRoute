@@ -465,7 +465,88 @@ def users_page(request: Request, db: Session = Depends(db_dep)):
         users=users,
         section="users",
         title="Usuários e permissões",
+        can_delete_user=can_delete_user,
     )
+
+
+def can_delete_user(actor, target):
+    return actor.id != target.id and (
+        actor.role == "superadmin"
+        or (
+            actor.role == "admin"
+            and actor.condo_id is not None
+            and actor.condo_id == target.condo_id
+            and target.role == "porter"
+        )
+    )
+
+
+def user_to_delete(db, actor, user_id):
+    if actor.role not in ("superadmin", "admin"):
+        raise HTTPException(403, "Sem permissão para excluir usuários")
+    if actor.id == user_id:
+        raise HTTPException(409, "Você não pode excluir sua própria conta")
+    target = db.get(User, user_id)
+    if not target or not can_delete_user(actor, target):
+        raise HTTPException(404, "Usuário não encontrado")
+    return target
+
+
+@app.get("/users/{user_id}/delete")
+def confirm_user_deletion(user_id: int, request: Request, db: Session = Depends(db_dep)):
+    actor = require(request, db)
+    target = user_to_delete(db, actor, user_id)
+    return page(
+        request,
+        "delete_user.html",
+        user=actor,
+        member=target,
+        condo=db.get(Condo, target.condo_id) if target.condo_id else None,
+        section="users",
+        title="Excluir usuário",
+    )
+
+
+@app.post("/users/{user_id}/delete")
+def delete_user(
+    user_id: int,
+    request: Request,
+    csrf_token: str = Form(...),
+    confirm_delete: bool = Form(False),
+    db: Session = Depends(db_dep),
+):
+    actor = require(request, db)
+    check_csrf(request, csrf_token)
+    if not confirm_delete:
+        raise HTTPException(422, "Confirme a exclusão do usuário")
+    # Serialize global deletions so two superadmins cannot delete each other
+    # concurrently and leave the installation without an active superadmin.
+    admins = []
+    if actor.role == "superadmin":
+        admins = (
+            db.query(User)
+            .filter_by(role="superadmin", active=True)
+            .order_by(User.id)
+            .populate_existing()
+            .with_for_update()
+            .all()
+        )
+        if actor.id not in {admin.id for admin in admins}:
+            raise HTTPException(401, "Faça login")
+    target = user_to_delete(db, actor, user_id)
+    if target.role == "superadmin" and target.active and len(admins) <= 1:
+        raise HTTPException(409, "O último superadmin ativo não pode ser excluído")
+    db.add(
+        Audit(
+            condo_id=target.condo_id,
+            user_id=actor.id,
+            action="user.delete",
+            detail=f"id={target.id} role={target.role}",
+        )
+    )
+    db.delete(target)
+    db.commit()
+    return redirect("/usuarios?success=user_deleted")
 
 
 @app.post("/links/{aid}/reactivate")
