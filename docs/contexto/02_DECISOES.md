@@ -36,6 +36,12 @@ Origem: solicitação do responsável nesta conversa. Status: requisitos para tr
 
 A restrição do porteiro a Portaria e QR Code será discutida na reunião. O uso do admin pelo síndico, com visão do condomínio e cadastro de lotes, é a proposta inicial. O superadmin terá gestão global pela equipe. Os detalhes e pontos abertos estão em [Melhorias de front-end e perfis](07_MELHORIAS_FRONTEND_E_PERFIS.md).
 
+## Fluxo de branches — 14/12/2026
+
+Decisão confirmada pelo responsável: `dev` será a branch de integração durante o desenvolvimento, até o projeto estar pronto para lançamento. Cada implementação deverá começar em uma branch separada, criada a partir de `dev`, e depois ser integrada por merge em `dev`.
+
+Não desenvolver implementações diretamente em `dev`. A política de lançamento e a relação final com `main` ainda não foram definidas; estar integrado em `dev` não significa estar pronto para produção. Consulte o procedimento em [Continuidade do trabalho](06_CONTINUIDADE.md).
+
 ## Como registrar uma nova decisão
 
 Acrescente data, status, decisão, motivo, impacto e origem da confirmação. Se uma decisão substituir outra, registre a substituição. Sugestões do assistente permanecem propostas até serem aceitas ou fazerem parte de uma tarefa autorizada.
