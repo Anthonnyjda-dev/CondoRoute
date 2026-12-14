@@ -466,6 +466,7 @@ def users_page(request: Request, db: Session = Depends(db_dep)):
         section="users",
         title="Usuários e permissões",
         can_delete_user=can_delete_user,
+        can_edit_user=can_edit_user,
     )
 
 
@@ -479,6 +480,68 @@ def can_delete_user(actor, target):
             and target.role == "porter"
         )
     )
+
+
+def can_edit_user(actor, target):
+    return actor.role == "superadmin" or (
+        actor.role == "admin"
+        and actor.condo_id is not None
+        and actor.condo_id == target.condo_id
+        and target.role == "porter"
+    )
+
+
+def user_to_edit(db, actor, user_id):
+    if actor.role not in ("superadmin", "admin"):
+        raise HTTPException(403, "Sem permissão para editar usuários")
+    target = db.get(User, user_id)
+    if not target or not can_edit_user(actor, target):
+        raise HTTPException(404, "Usuário não encontrado")
+    return target
+
+
+@app.get("/users/{user_id}/edit")
+def edit_user_page(user_id: int, request: Request, db: Session = Depends(db_dep)):
+    actor = require(request, db)
+    target = user_to_edit(db, actor, user_id)
+    return page(request, "edit_user.html", user=actor, member=target,
+                section="users", title="Editar acesso")
+
+
+@app.post("/users/{user_id}/edit")
+def update_user_credentials(
+    user_id: int,
+    request: Request,
+    email: str = Form(...),
+    password: str = Form(""),
+    csrf_token: str = Form(...),
+    db: Session = Depends(db_dep),
+):
+    actor = require(request, db)
+    check_csrf(request, csrf_token)
+    target = user_to_edit(db, actor, user_id)
+    normalized_email = email.strip().lower()
+    if not normalized_email or len(normalized_email) > 180 or "@" not in normalized_email:
+        raise HTTPException(422, "Informe um e-mail válido de até 180 caracteres")
+    if password and len(password) < 12:
+        raise HTTPException(422, "A nova senha deve ter pelo menos 12 caracteres")
+    changed = []
+    if normalized_email != target.email:
+        target.email = normalized_email
+        changed.append("email")
+    if password:
+        target.password_hash = hash_password(password)
+        changed.append("password")
+    if changed:
+        db.add(Audit(condo_id=target.condo_id, user_id=actor.id,
+                     action="user.credentials.update",
+                     detail=f"id={target.id} fields={','.join(changed)}"))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(409, "E-mail já cadastrado")
+    return redirect("/usuarios?success=credentials_updated")
 
 
 def user_to_delete(db, actor, user_id):

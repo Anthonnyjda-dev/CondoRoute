@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block subtitle %}Atualize o e-mail ou defina uma nova senha para esta conta.{% endblock %}
+{% block body %}
+<section class="panel">
+  <h3>{{ member.name }} · {{ member.role }}</h3>
+  <form method="post" action="/users/{{ member.id }}/edit">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label>E-mail<input type="email" name="email" value="{{ member.email }}" maxlength="180" required autocomplete="off"></label>
+    <label>Nova senha<input type="password" name="password" minlength="12" autocomplete="new-password" placeholder="Deixe em branco para manter a senha atual"></label>
+    <p class="subheading">A senha atual não pode ser visualizada. Informe uma nova senha com pelo menos 12 caracteres para redefini-la.</p>
+    <button class="btn" type="submit">Salvar alterações</button>
+    <a href="/usuarios">Cancelar</a>
+  </form>
+</section>
+{% endblock %}
