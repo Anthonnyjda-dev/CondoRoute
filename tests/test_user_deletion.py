@@ -42,8 +42,10 @@ def setup_app(tmp_path, monkeypatch):
 
     def login(client, uid):
         token = csrf(client.get("/login"))
+        area = "porter" if roles[uid - 1] == "porter" else "admin"
         response = client.post("/login", data={"email": f"u{uid}@example.test",
-                               "password": password, "csrf_token": token}, follow_redirects=False)
+                               "password": password, "area": area,
+                               "csrf_token": token}, follow_redirects=False)
         assert response.status_code == 303
         return csrf(client.get("/dashboard"))
 
