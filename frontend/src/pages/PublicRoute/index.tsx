@@ -102,7 +102,7 @@ export function PublicRoutePage() {
             <>
               <h1>Não foi possível carregar</h1>
               <Notice tone="danger">{errorMessage(query.error)}</Notice>
-              <Button variant="secondary" onClick={() => query.refetch()}>
+              <Button intent="neutral" onClick={() => query.refetch()}>
                 Tentar novamente
               </Button>
             </>
@@ -162,11 +162,11 @@ export function PublicRoutePage() {
             {caption}
           </Caption>
           <GpsActions>
-            <Button variant="secondary" onClick={locate}>
+            <Button intent="neutral" icon={false} onClick={locate}>
               <LocateFixed size={16} aria-hidden="true" />
               Minha localização
             </Button>
-            <Button variant="secondary" onClick={stop}>
+            <Button intent="neutral" icon={false} onClick={stop}>
               <Square size={14} aria-hidden="true" />
               Parar GPS
             </Button>

@@ -40,7 +40,7 @@ export function Forbidden() {
       <Message>
         <h1>Sem permissão</h1>
         <p>Seu perfil não tem acesso a esta área.</p>
-        <LinkButton to="/" variant="secondary">
+        <LinkButton to="/" intent="back">
           Voltar ao início
         </LinkButton>
       </Message>
@@ -54,7 +54,7 @@ export function NotFound() {
       <Message>
         <h1>Página não encontrada</h1>
         <p>O endereço acessado não existe.</p>
-        <LinkButton to="/" variant="secondary">
+        <LinkButton to="/" intent="back">
           Voltar ao início
         </LinkButton>
       </Message>

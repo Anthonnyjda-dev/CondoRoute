@@ -1,17 +1,19 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Download, ExternalLink } from 'lucide-react'
+import { ArrowRight, DoorOpen, Home, LocateFixed, QrCode } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AnchorButton, Button } from '../../components/Button'
+import { ChoiceCards } from '../../components/ChoiceCards'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { EmptyState } from '../../components/EmptyState'
 import { Notice } from '../../components/Notice'
-import { Columns, Panel, Spaced, Stack } from '../../components/Panel'
 import { PageHeader } from '../../components/PageHeader'
 import { Pagination } from '../../components/Pagination'
+import { Panel, Spaced, Stack } from '../../components/Panel'
 import { Pill } from '../../components/Pill'
 import { QueryState } from '../../components/QueryState'
 import { Select } from '../../components/Select'
+import { Skeleton, SkeletonGroup, TableSkeleton } from '../../components/Skeleton'
 import { Column, Table } from '../../components/Table'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../../contexts/ToastContext'
@@ -20,7 +22,9 @@ import { errorMessage } from '../../hooks/useErrorMessage'
 import { api } from '../../services/api'
 import type { PortariaLink } from '../../types/api'
 import { formatDateTime, plural } from '../../utils/format'
-import { PorterIntro, QrBox, RowActions } from './styles'
+import { Layout, QrActions, QrCaption, QrFrame, QrIdle, QrStage, RowActions, Steps, Sticky, Summary, Welcome } from './styles'
+
+const PAGE_SIZE = 10
 
 type LinkAction = 'revoke' | 'reactivate' | 'delete'
 
@@ -65,7 +69,10 @@ export function PortariaPage() {
   const [houseId, setHouseId] = useState('')
   const [gateId, setGateId] = useState('')
   const [formError, setFormError] = useState('')
+  const [imageReady, setImageReady] = useState(false)
   const [pending, setPending] = useState<{ action: LinkAction; link: PortariaLink } | null>(null)
+  const generatedLabel = useRef('')
+  const qrPanel = useRef<HTMLDivElement>(null)
 
   // Condomínio inicial: o primeiro disponível (o do porteiro é sempre um só).
   const firstCondo = data?.condos[0]?.id
@@ -90,16 +97,19 @@ export function PortariaPage() {
     if (gateId && !gates.some((g) => String(g.id) === gateId)) setGateId('')
   }, [houses, gates, houseId, gateId])
 
-  const setSearch = (next: { page?: number; created?: string | null }) => {
+  useEffect(() => setImageReady(false), [created])
+
+  // Em tela estreita o QR fica abaixo do formulário: leva a visão até ele.
+  useEffect(() => {
+    if (created && window.matchMedia?.('(max-width: 900px)').matches) {
+      qrPanel.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    }
+  }, [created])
+
+  const setPageParam = (next: number) => {
     const p = new URLSearchParams(params)
-    if (next.page !== undefined) {
-      if (next.page <= 1) p.delete('page')
-      else p.set('page', String(next.page))
-    }
-    if (next.created !== undefined) {
-      if (next.created) p.set('created', next.created)
-      else p.delete('created')
-    }
+    if (next <= 1) p.delete('page')
+    else p.set('page', String(next))
     setParams(p, { replace: true })
   }
 
@@ -108,6 +118,8 @@ export function PortariaPage() {
   const generate = useMutation({
     mutationFn: () => api.createLink(Number(houseId), gateId ? Number(gateId) : null),
     onSuccess: async (link) => {
+      const house = houses.find((h) => String(h.id) === houseId)
+      generatedLabel.current = house ? `Quadra ${house.block} · Casa ${house.number}` : ''
       await refresh()
       await queryClient.invalidateQueries({ queryKey: keys.dashboard })
       toast.success('QR Code gerado.')
@@ -139,9 +151,21 @@ export function PortariaPage() {
     generate.mutate()
   }
 
+  const copyLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url)
+      toast.success('Link copiado.')
+    } catch {
+      toast.error('Não foi possível copiar. Use o botão "Abrir página do entregador".')
+    }
+  }
+
   const isPorter = user?.role === 'porter'
-  const condoName = data?.condos[0]?.name
   const copy = pending ? confirmCopy[pending.action] : null
+  const selectedHouse = houses.find((h) => String(h.id) === houseId)
+  const selectedGate = gates.find((g) => String(g.id) === gateId)
+  const publicUrl = data && created ? `${data.public_url}/r/${created}` : ''
+  const qrSrc = created ? `/qr/${encodeURIComponent(created)}.png` : ''
 
   return (
     <>
@@ -149,57 +173,120 @@ export function PortariaPage() {
         title="Portaria e QR Code"
         subtitle="Selecione condomínio, residência e portaria para gerar o acesso do entregador."
       />
-      {isPorter && (
-        <PorterIntro>
-          <div className="eyebrow">PORTARIA · {condoName ?? 'CONDOMÍNIO'}</div>
-          <h2>Olá, {user?.name}.</h2>
-          <p>Escolha a residência, gere o QR Code e acompanhe os acessos do seu condomínio.</p>
-        </PorterIntro>
+      {isPorter && data && (
+        <Welcome>
+          <span className="ic">
+            <DoorOpen size={22} aria-hidden="true" />
+          </span>
+          <div>
+            <div className="eyebrow">PORTARIA · {data.condos[0]?.name ?? 'CONDOMÍNIO'}</div>
+            <h2>Olá, {user?.name}.</h2>
+            <p>Escolha a residência, gere o QR Code e acompanhe os acessos do seu condomínio.</p>
+          </div>
+        </Welcome>
       )}
-      <QueryState query={query}>
+      <QueryState
+        query={query}
+        skeleton={
+          <SkeletonGroup>
+            <Layout>
+              <TableSkeleton rows={4} cols={2} />
+              <TableSkeleton rows={3} cols={1} />
+            </Layout>
+          </SkeletonGroup>
+        }
+      >
         {data && (
           <>
-            <Columns>
+            <Layout>
               <Panel
                 title="Nova orientação de entrega"
-                description="O QR abre o CondoRoute com opções de Google Maps, Waze, Apple Mapas e mapa interno."
+                subtitle="O QR abre o CondoRoute com Google Maps, Waze, Apple Mapas e mapa interno."
               >
                 <form onSubmit={onSubmit}>
-                  <Stack $gap={4}>
+                  <Stack $gap={5}>
                     {formError && <Notice tone="danger">{formError}</Notice>}
-                    <Select
-                      label="1. Condomínio"
-                      required
-                      value={condoId}
-                      onChange={(e) => setCondoId(e.target.value)}
-                      options={data.condos.map((c) => ({ value: c.id, label: c.name }))}
-                    />
-                    <Select
-                      label="2. Residência de destino"
-                      required
-                      value={houseId}
-                      onChange={(e) => setHouseId(e.target.value)}
-                      options={houses.map((h) => ({
-                        value: h.id,
-                        label: `Quadra ${h.block} · Casa ${h.number}`,
-                      }))}
-                    />
-                    <Select
-                      label="3. Portaria de origem"
-                      value={gateId}
-                      onChange={(e) => setGateId(e.target.value)}
-                      placeholder="Usar localização atual do entregador"
-                      options={gates.map((g) => ({ value: g.id, label: g.name }))}
-                    />
+                    <Steps>
+                      <li>
+                        <span className="num">1</span>
+                        <div className="step-body">
+                          <Select
+                            label="1. Condomínio"
+                            required
+                            value={condoId}
+                            onChange={(e) => setCondoId(e.target.value)}
+                            options={data.condos.map((c) => ({ value: c.id, label: c.name }))}
+                          />
+                        </div>
+                      </li>
+                      <li>
+                        <span className="num">2</span>
+                        <div className="step-body">
+                          <Select
+                            label="2. Residência de destino"
+                            required
+                            value={houseId}
+                            onChange={(e) => setHouseId(e.target.value)}
+                            options={houses.map((h) => ({
+                              value: h.id,
+                              label: `Quadra ${h.block} · Casa ${h.number}`,
+                            }))}
+                          />
+                        </div>
+                      </li>
+                      <li>
+                        <span className="num">3</span>
+                        <div className="step-body">
+                          <ChoiceCards
+                            legend="3. Portaria de origem"
+                            name="gate"
+                            value={gateId}
+                            onChange={setGateId}
+                            columns={1}
+                            options={[
+                              {
+                                value: '',
+                                title: 'Usar localização atual do entregador',
+                                description: 'O mapa parte de onde ele estiver',
+                                icon: LocateFixed,
+                              },
+                              ...gates.map((g) => ({
+                                value: String(g.id),
+                                title: g.name,
+                                description: 'Origem fixa na portaria',
+                                icon: DoorOpen,
+                              })),
+                            ]}
+                          />
+                        </div>
+                      </li>
+                    </Steps>
+
+                    {selectedHouse && (
+                      <Summary aria-label="Resumo da orientação">
+                        <Home aria-hidden="true" />
+                        <b>Quadra {selectedHouse.block} · Casa {selectedHouse.number}</b>
+                        <ArrowRight aria-hidden="true" />
+                        <span>{selectedGate ? selectedGate.name : 'Localização do entregador'}</span>
+                      </Summary>
+                    )}
+
                     <Notice tone="warning">
                       O endereço correto não garante que o aplicativo externo reconheça as ruas
                       internas.
                     </Notice>
-                    <Button type="submit" fullWidth disabled={!houseId} loading={generate.isPending}>
+                    <Button
+                      type="submit"
+                      intent="generate"
+                      size="lg"
+                      fullWidth
+                      disabled={!houseId}
+                      loading={generate.isPending}
+                    >
                       Gerar QR seguro
                     </Button>
                     {data.houses.length === 0 && (
-                      <EmptyState title="Nenhuma residência disponível.">
+                      <EmptyState icon={Home} title="Nenhuma residência disponível." bare>
                         {isPorter ? (
                           'Solicite o cadastro ao administrador do condomínio.'
                         ) : (
@@ -213,56 +300,108 @@ export function PortariaPage() {
                 </form>
               </Panel>
 
-              <Panel title="QR para o entregador">
-                {created ? (
-                  <QrBox>
-                    <img src={`/qr/${encodeURIComponent(created)}.png`} alt="QR Code do endereço" />
-                    <b>QR Code gerado</b>
-                    <small>Abra a página pública em um endereço acessível ao celular.</small>
-                    <RowActions $center>
-                      <AnchorButton
-                        href={`/qr/${encodeURIComponent(created)}.png`}
-                        download="condoroute-qr.png"
-                      >
-                        <Download size={16} aria-hidden="true" />
-                        Baixar QR
-                      </AnchorButton>
-                      <AnchorButton
-                        variant="secondary"
-                        href={`${data.public_url}/r/${created}`}
-                        target="_blank"
-                        rel="noopener"
-                      >
-                        <ExternalLink size={16} aria-hidden="true" />
-                        Abrir página do entregador
-                      </AnchorButton>
-                    </RowActions>
-                  </QrBox>
-                ) : (
-                  <EmptyState title="Pronto para gerar">
-                    Selecione o condomínio e o destino.
-                  </EmptyState>
-                )}
-              </Panel>
-            </Columns>
+              <Sticky ref={qrPanel}>
+                <Panel title="QR para o entregador" subtitle="Mostre na tela ou baixe a imagem.">
+                  <QrStage aria-live="polite">
+                    {generate.isPending ? (
+                      <SkeletonGroup label="Gerando QR Code">
+                        <Skeleton width={264} height={264} radius={16} style={{ maxWidth: '100%' }} />
+                      </SkeletonGroup>
+                    ) : created ? (
+                      <>
+                        <QrFrame>
+                          {!imageReady && <Skeleton width="100%" height="100%" radius={8} />}
+                          <img
+                            src={qrSrc}
+                            alt="QR Code do endereço"
+                            onLoad={() => setImageReady(true)}
+                            style={imageReady ? undefined : { position: 'absolute', opacity: 0, width: 1, height: 1 }}
+                          />
+                          <span className="corner tl" />
+                          <span className="corner tr" />
+                          <span className="corner bl" />
+                          <span className="corner br" />
+                        </QrFrame>
+                        <QrCaption>
+                          <strong>QR Code gerado</strong>
+                          <span>
+                            {generatedLabel.current ? `${generatedLabel.current}. ` : ''}
+                            Abra a página pública em um endereço acessível ao celular.
+                          </span>
+                        </QrCaption>
+                        <QrActions>
+                          <div className="row">
+                            <AnchorButton intent="download" href={qrSrc} download="condoroute-qr.png">
+                              Baixar QR
+                            </AnchorButton>
+                            <Button intent="copy" onClick={() => copyLink(publicUrl)}>
+                              Copiar link
+                            </Button>
+                          </div>
+                          <AnchorButton intent="external" fullWidth href={publicUrl} target="_blank" rel="noopener">
+                            Abrir página do entregador
+                          </AnchorButton>
+                        </QrActions>
+                      </>
+                    ) : (
+                      <>
+                        <QrIdle>
+                          <QrCode aria-hidden="true" />
+                        </QrIdle>
+                        <QrCaption>
+                          <strong>Pronto para gerar</strong>
+                          <span>Selecione o condomínio e o destino.</span>
+                        </QrCaption>
+                      </>
+                    )}
+                  </QrStage>
+                </Panel>
+              </Sticky>
+            </Layout>
 
             <Spaced>
               <Panel
                 title="Links gerados"
+                subtitle="Revogue, reative ou exclua os acessos já emitidos."
+                aside={<Pill>{plural(data.total, 'registro', 'registros')}</Pill>}
                 flush
-                aside={<Pill>{plural(data.total, 'registro', 'registros')} · 10 por página</Pill>}
+                footer={
+                  <Pagination
+                    label="Paginação de links"
+                    page={data.page}
+                    pages={data.pages}
+                    total={data.total}
+                    pageSize={PAGE_SIZE}
+                    onChange={setPageParam}
+                  />
+                }
               >
                 <Table<PortariaLink>
                   rows={data.links}
                   label="Links gerados"
                   emptyText="Nenhum link gerado."
+                  emptyHint="Os QR Codes que você gerar aparecem aqui."
                 >
-                  <Column field="house_label" header="Residência" />
-                  <Column header="Data" body={(l: PortariaLink) => formatDateTime(l.created_at)} />
+                  <Column
+                    field="house_label"
+                    header="Residência"
+                    body={(l: PortariaLink) => (
+                      <>
+                        <div className="cell-main">{l.house_label}</div>
+                        <div className="cell-sub show-sm">{formatDateTime(l.created_at)}</div>
+                      </>
+                    )}
+                  />
+                  <Column
+                    header="Data"
+                    className="hide-sm"
+                    headerClassName="hide-sm"
+                    body={(l: PortariaLink) => formatDateTime(l.created_at)}
+                  />
                   <Column
                     header="Status"
                     body={(l: PortariaLink) => (
-                      <Pill tone={l.active ? 'success' : 'warning'}>
+                      <Pill tone={l.active ? 'success' : 'danger'} dot>
                         {l.active ? 'Ativo' : 'Revogado'}
                       </Pill>
                     )}
@@ -274,7 +413,8 @@ export function PortariaPage() {
                         {l.active ? (
                           <Button
                             size="sm"
-                            variant="danger"
+                            intent="revoke"
+                            collapseLabel
                             onClick={() => setPending({ action: 'revoke', link: l })}
                           >
                             Revogar
@@ -282,7 +422,8 @@ export function PortariaPage() {
                         ) : (
                           <Button
                             size="sm"
-                            variant="secondary"
+                            intent="reactivate"
+                            collapseLabel
                             onClick={() => setPending({ action: 'reactivate', link: l })}
                           >
                             Reativar
@@ -290,7 +431,8 @@ export function PortariaPage() {
                         )}
                         <Button
                           size="sm"
-                          variant="danger"
+                          intent="delete"
+                          collapseLabel
                           onClick={() => setPending({ action: 'delete', link: l })}
                         >
                           Excluir
@@ -299,11 +441,6 @@ export function PortariaPage() {
                     )}
                   />
                 </Table>
-                <Pagination
-                  page={data.page}
-                  pages={data.pages}
-                  onChange={(p) => setSearch({ page: p })}
-                />
               </Panel>
             </Spaced>
           </>
@@ -315,6 +452,7 @@ export function PortariaPage() {
           open
           title={copy.title}
           confirmLabel={copy.button}
+          intent={pending.action}
           tone={copy.danger ? 'danger' : 'default'}
           loading={act.isPending}
           onConfirm={() => act.mutate(pending)}

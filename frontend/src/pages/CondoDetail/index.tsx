@@ -1,206 +1,211 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Pencil } from 'lucide-react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Button } from '../../components/Button'
-import { Input } from '../../components/Input'
+import { useMemo, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { DoorOpen, Home, MapPinned } from 'lucide-react'
+import { Button, LinkButton } from '../../components/Button'
+import { EmptyState } from '../../components/EmptyState'
 import { Metric, MetricGrid } from '../../components/Metric'
-import { Notice } from '../../components/Notice'
-import { Columns, FormRow, Panel, Spaced, Stack } from '../../components/Panel'
 import { PageHeader } from '../../components/PageHeader'
+import { Panel, Toolbar } from '../../components/Panel'
 import { Pill } from '../../components/Pill'
 import { QueryState } from '../../components/QueryState'
+import { SearchInput } from '../../components/SearchInput'
+import { MetricsSkeleton, SkeletonGroup, TableSkeleton } from '../../components/Skeleton'
 import { Column, Table } from '../../components/Table'
-import { useToast } from '../../contexts/ToastContext'
-import { keys, useCondoDetail } from '../../hooks/queries'
-import { errorMessage } from '../../hooks/useErrorMessage'
-import { api } from '../../services/api'
+import { Tabs } from '../../components/Tabs'
+import { useCondoDetail } from '../../hooks/queries'
+import type { House } from '../../types/api'
 import { plural } from '../../utils/format'
-import type { GatePayload, House, HousePayload } from '../../types/api'
-import { emptyHouse, HouseFields } from './HouseFields'
+import { GateCreateModal } from './GateCreateModal'
+import { HouseCreateModal } from './HouseCreateModal'
 import { HouseEditModal } from './HouseEditModal'
-import { BackLink, GateList, Mono } from './styles'
+import { GateGrid, Mono, TabBody } from './styles'
 
-const emptyGate: GatePayload = { name: '', lat: '', lng: '' }
+type TabId = 'houses' | 'gates'
+type Dialog = 'house' | 'gate' | null
 
 export function CondoDetailPage() {
   const condoId = Number(useParams().id)
   const query = useCondoDetail(condoId)
-  const toast = useToast()
-  const queryClient = useQueryClient()
-
-  const [gate, setGate] = useState<GatePayload>(emptyGate)
-  const [gateError, setGateError] = useState('')
-  const [house, setHouse] = useState<HousePayload>(emptyHouse)
-  const [houseError, setHouseError] = useState('')
+  const [tab, setTab] = useState<TabId>('houses')
+  const [search, setSearch] = useState('')
+  const [dialog, setDialog] = useState<Dialog>(null)
   const [editing, setEditing] = useState<House | null>(null)
 
-  const refresh = async () => {
-    await queryClient.invalidateQueries({ queryKey: keys.condo(condoId) })
-    await queryClient.invalidateQueries({ queryKey: keys.condos })
-    await queryClient.invalidateQueries({ queryKey: keys.dashboard })
-  }
-
-  const addGate = useMutation({
-    mutationFn: () => api.createGate(condoId, gate),
-    onSuccess: async () => {
-      await refresh()
-      setGate(emptyGate)
-      toast.success('Portaria cadastrada.')
-    },
-    onError: (e) => setGateError(errorMessage(e)),
-  })
-
-  const addHouse = useMutation({
-    mutationFn: () => api.createHouse(condoId, house),
-    onSuccess: async () => {
-      await refresh()
-      setHouse(emptyHouse)
-      toast.success('Residência cadastrada.')
-    },
-    onError: (e) => setHouseError(errorMessage(e)),
-  })
-
-  const submitGate = (event: FormEvent) => {
-    event.preventDefault()
-    setGateError('')
-    addGate.mutate()
-  }
-  const submitHouse = (event: FormEvent) => {
-    event.preventDefault()
-    setHouseError('')
-    addHouse.mutate()
-  }
-
   const data = query.data
+  const houses = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    const all = data?.houses ?? []
+    if (!term) return all
+    return all.filter((h) =>
+      [h.block, h.number, h.reference, `${h.block}${h.number}`].some((v) => v.toLowerCase().includes(term)),
+    )
+  }, [data, search])
+
+  const verified = data?.houses.filter((h) => h.route_verified).length ?? 0
 
   return (
     <>
       <PageHeader
         title={data?.condo.name ?? 'Condomínio'}
         subtitle="Gerencie as residências e portarias vinculadas a este condomínio."
+        breadcrumb={[
+          { label: 'Condomínios', to: '/manage' },
+          { label: data?.condo.name ?? '…' },
+        ]}
+        actions={
+          <LinkButton to="/manage" intent="back">
+            Voltar aos condomínios
+          </LinkButton>
+        }
       />
-      <BackLink>
-        <Link to="/manage">
-          <ArrowLeft size={16} aria-hidden="true" />
-          Voltar aos condomínios
-        </Link>
-      </BackLink>
-      <QueryState query={query}>
+      <QueryState
+        query={query}
+        skeleton={
+          <SkeletonGroup>
+            <MetricsSkeleton count={3} />
+            <TableSkeleton rows={4} cols={5} />
+          </SkeletonGroup>
+        }
+      >
         {data && (
           <>
             <MetricGrid>
-              <Metric label="Residências" value={data.houses.length} />
-              <Metric label="Portarias" value={data.gates.length} />
+              <Metric label="Residências" value={data.houses.length} note="Destinos cadastrados" icon={Home} tone="green" />
+              <Metric label="Portarias" value={data.gates.length} note="Origens do entregador" icon={DoorOpen} tone="info" />
+              <Metric label="Rotas verificadas" value={verified} note={`de ${plural(data.houses.length, 'residência', 'residências')}`} icon={MapPinned} tone="teal" />
             </MetricGrid>
 
-            <Columns>
-              <Panel title="Cadastrar portaria">
-                <form onSubmit={submitGate}>
-                  <Stack $gap={4}>
-                    {gateError && <Notice tone="danger">{gateError}</Notice>}
-                    <Input
-                      label="Identificação da portaria"
-                      required
-                      placeholder="Entrada principal"
-                      value={gate.name}
-                      onChange={(e) => setGate({ ...gate, name: e.target.value })}
-                    />
-                    <FormRow>
-                      <Input
-                        label="Latitude"
-                        type="number"
-                        step="any"
-                        placeholder="-10.0000000"
-                        value={gate.lat}
-                        onChange={(e) => setGate({ ...gate, lat: e.target.value })}
-                      />
-                      <Input
-                        label="Longitude"
-                        type="number"
-                        step="any"
-                        placeholder="-37.0000000"
-                        value={gate.lng}
-                        onChange={(e) => setGate({ ...gate, lng: e.target.value })}
-                      />
-                    </FormRow>
-                    <div>
-                      <Button type="submit" loading={addGate.isPending}>
-                        Cadastrar portaria
-                      </Button>
-                    </div>
-                  </Stack>
-                </form>
-                <GateList aria-label="Portarias cadastradas">
-                  {data.gates.length === 0 && <li className="none">Nenhuma portaria cadastrada.</li>}
-                  {data.gates.map((g) => (
-                    <li key={g.id}>
-                      <b>{g.name}</b>
-                      <small>
-                        {g.lat !== null ? g.lat : 'Sem coordenadas'}, {g.lng !== null ? g.lng : '—'}
-                      </small>
-                    </li>
-                  ))}
-                </GateList>
-              </Panel>
+            <Tabs
+              label="Dados do condomínio"
+              value={tab}
+              onChange={(id) => setTab(id as TabId)}
+              items={[
+                { id: 'houses', label: 'Residências', count: data.houses.length, icon: Home },
+                { id: 'gates', label: 'Portarias', count: data.gates.length, icon: DoorOpen },
+              ]}
+            />
 
-              <Panel title="Cadastrar residência">
-                <form onSubmit={submitHouse}>
-                  <Stack $gap={4}>
-                    {houseError && <Notice tone="danger">{houseError}</Notice>}
-                    <HouseFields value={house} onChange={setHouse} coordSuffix=" da entrada" />
-                    <div>
-                      <Button type="submit" loading={addHouse.isPending}>
-                        Cadastrar residência
-                      </Button>
-                    </div>
-                  </Stack>
-                </form>
-              </Panel>
-            </Columns>
-
-            <Spaced>
-              <Panel
-                title={`Residências de ${data.condo.name}`}
-                flush
-                aside={<Pill>{plural(data.houses.length, 'item', 'itens')}</Pill>}
-              >
-                <Table<House>
-                  rows={data.houses}
-                  label="Residências"
-                  emptyText="Nenhuma residência cadastrada."
+            <TabBody role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+              {tab === 'houses' ? (
+                <Panel
+                  title={`Residências de ${data.condo.name}`}
+                  aside={<Pill>{plural(data.houses.length, 'item', 'itens')}</Pill>}
+                  flush
                 >
-                  <Column field="block" header="Quadra" />
-                  <Column field="number" header="Casa" />
-                  <Column
-                    header="Coordenadas"
-                    body={(h: House) => (
-                      <Mono>
-                        {h.lat}, {h.lng}
-                      </Mono>
-                    )}
-                  />
-                  <Column field="reference" header="Referência" body={(h: House) => h.reference || '—'} />
-                  <Column
-                    header="Ação"
-                    body={(h: House) => (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => setEditing(h)}
-                        aria-label={`Editar Quadra ${h.block} Casa ${h.number}`}
+                  <Toolbar>
+                    <div className="grow">
+                      <SearchInput
+                        label="Buscar residência"
+                        placeholder="Buscar por quadra, casa ou referência"
+                        value={search}
+                        onChange={setSearch}
+                      />
+                    </div>
+                    <Button intent="create" onClick={() => setDialog('house')}>
+                      Nova residência
+                    </Button>
+                  </Toolbar>
+                  <Table<House>
+                    rows={houses}
+                    label="Residências"
+                    emptyText={search ? 'Nenhuma residência encontrada.' : 'Nenhuma residência cadastrada.'}
+                    emptyHint={
+                      search
+                        ? `Nada corresponde a “${search}”.`
+                        : 'Cadastre a primeira residência para poder gerar QR Codes.'
+                    }
+                  >
+                    <Column field="block" header="Quadra" body={(h: House) => <span className="cell-main">{h.block}</span>} />
+                    <Column field="number" header="Casa" body={(h: House) => <span className="cell-main">{h.number}</span>} />
+                    <Column
+                      className="hide-sm"
+                      headerClassName="hide-sm"
+                      header="Coordenadas"
+                      body={(h: House) => (
+                        <Mono>
+                          {h.lat}, {h.lng}
+                        </Mono>
+                      )}
+                    />
+                    <Column className="hide-sm" headerClassName="hide-sm" field="reference" header="Referência" body={(h: House) => h.reference || '—'} />
+                    <Column
+                      header="Rota"
+                      body={(h: House) => (
+                        <Pill tone={h.route_verified ? 'success' : 'neutral'} dot>
+                          {h.route_verified ? 'Verificada' : 'Não verificada'}
+                        </Pill>
+                      )}
+                    />
+                    <Column
+                      header="Ação"
+                      body={(h: House) => (
+                        <div className="cell-actions">
+                          <Button
+                            intent="edit"
+                            size="sm"
+                            collapseLabel
+                            onClick={() => setEditing(h)}
+                            aria-label={`Editar Quadra ${h.block} Casa ${h.number}`}
+                          >
+                            Editar
+                          </Button>
+                        </div>
+                      )}
+                    />
+                  </Table>
+                </Panel>
+              ) : (
+                <Panel
+                  title="Portarias"
+                  subtitle="Pontos de origem que o entregador pode usar."
+                  aside={
+                    <Button intent="create" onClick={() => setDialog('gate')}>
+                      Nova portaria
+                    </Button>
+                  }
+                  flush
+                >
+                  {data.gates.length === 0 ? (
+                    <div style={{ padding: 20 }}>
+                      <EmptyState
+                        icon={DoorOpen}
+                        title="Nenhuma portaria cadastrada."
+                        bare
+                        action={
+                          <Button intent="create" onClick={() => setDialog('gate')}>
+                            Nova portaria
+                          </Button>
+                        }
                       >
-                        <Pencil size={14} aria-hidden="true" />
-                        Editar
-                      </Button>
-                    )}
-                  />
-                </Table>
-              </Panel>
-            </Spaced>
+                        Sem portaria, o mapa usa a localização atual do entregador como origem.
+                      </EmptyState>
+                    </div>
+                  ) : (
+                    <GateGrid aria-label="Portarias cadastradas">
+                      {data.gates.map((g) => (
+                        <li key={g.id}>
+                          <span className="tile">
+                            <DoorOpen aria-hidden="true" />
+                          </span>
+                          <div>
+                            <b>{g.name}</b>
+                            <small>
+                              {g.lat !== null ? g.lat : 'Sem coordenadas'}, {g.lng !== null ? g.lng : '—'}
+                            </small>
+                          </div>
+                        </li>
+                      ))}
+                    </GateGrid>
+                  )}
+                </Panel>
+              )}
+            </TabBody>
           </>
         )}
       </QueryState>
+
+      {dialog === 'house' && <HouseCreateModal condoId={condoId} onClose={() => setDialog(null)} />}
+      {dialog === 'gate' && <GateCreateModal condoId={condoId} onClose={() => setDialog(null)} />}
       {editing && (
         <HouseEditModal key={editing.id} house={editing} condoId={condoId} onClose={() => setEditing(null)} />
       )}
