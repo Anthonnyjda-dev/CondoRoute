@@ -35,7 +35,13 @@ Origem: solicitação do responsável nesta conversa. Status: requisitos para tr
 - Investigar e melhorar a consulta dos usuários existentes pelo MySQL Workbench; a tabela `users` não está visível para o responsável nessa ferramenta.
 - Deixar a escolha da stack do front-end para a reunião com os colaboradores, prevista para 15/12/2026.
 
-A restrição do porteiro a Portaria e QR Code será discutida na reunião. O uso do admin pelo síndico, com visão do condomínio e cadastro de lotes, é a proposta inicial. O superadmin terá gestão global pela equipe. Os detalhes e pontos abertos estão em [Melhorias de front-end e perfis](07_MELHORIAS_FRONTEND_E_PERFIS.md).
+A restrição do porteiro a Portaria e QR Code será discutida na reunião. O superadmin terá gestão global pela equipe. Os detalhes e pontos abertos estão em [Melhorias de front-end e perfis](07_MELHORIAS_FRONTEND_E_PERFIS.md).
+
+## Painel do admin por condomínio — 15/12/2026
+
+Decisão confirmada pelo responsável: o perfil `admin` representa o síndico e cada conta admin fica vinculada a um condomínio. Esse usuário terá uma tela própria de gerenciamento, com a visão e as funções administrativas que hoje existem para o condomínio ao qual pertence, incluindo o cadastro de lotes/residências. A tela e o backend devem limitar leituras e alterações a esse condomínio. O superadmin continua com gestão global; o porteiro permanece na operação de Portaria e QR Code.
+
+Esta é uma decisão de produto e interface a implementar em uma branch própria. O vínculo `User.condo_id` e parte da filtragem já existem no código; a tela específica do síndico ainda não foi implementada. O significado exato de “lote” frente ao modelo `House` continua em aberto.
 
 ## Fluxo de branches — 14/12/2026
 

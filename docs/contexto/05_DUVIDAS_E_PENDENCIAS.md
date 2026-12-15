@@ -24,6 +24,7 @@ Registro inicial em 14/12/2026. As perguntas abaixo organizam assuntos ainda sem
 ## Pendências técnicas documentadas ou observadas
 
 - Front-end adaptado a superadmin, admin e porteiro, preservando a identidade visual; stack ainda a decidir pela equipe.
+- Tela própria do admin/síndico para gerenciar exclusivamente o condomínio vinculado à sua conta, conforme decisão de 15/12/2026.
 - Redefinição de senha pelo superadmin, com detalhes do fluxo a definir.
 - Validar os testes de integração e integrar a branch `feat/exclusao-usuarios`, com exclusão definitiva por admin e superadmin. Desativação reversível permanece pendente. Ver relatório em `08_ENTREGA_EXCLUSAO_USUARIOS.md`.
 - Investigação da dificuldade de visualizar `users` no MySQL Workbench, sem causa confirmada.
@@ -45,7 +46,7 @@ Reunião informada como prevista para 15/12/2026. Consulte [o registro das melho
 
 - Qual stack será adotada no front-end?
 - O porteiro ficará restrito a Portaria e QR Code? Quais ações estarão disponíveis nessa área?
-- O admin será utilizado pelo síndico? Além da visão geral e cadastro de lotes propostos, quais permissões terá?
+- Além da visão geral e cadastro de lotes/residências já definidos para o síndico/admin, quais ações adicionais estarão na sua tela?
 - “Lote” corresponde à residência (`House`) atual ou requer outro tratamento?
 - O superadmin poderá criar outros superadmins e redefinir senhas de quais contas?
 - Qual instância e schema estão abertos no Workbench e qual banco a aplicação em execução utiliza?

@@ -15,10 +15,12 @@ Na branch `feat/painel-porteiro`, o login passa a oferecer a escolha visual entr
 | Perfil | Público e alcance pretendidos | Situação da definição |
 | --- | --- | --- |
 | Porteiro (`porter`) | Acesso somente à área de Portaria e QR Code, no condomínio ao qual está vinculado. | Implementação inicial na branch `feat/painel-porteiro`; detalhes finos das ações ainda podem ser revistos pela equipe. |
-| Admin (`admin`) | Proposta de uso pelo síndico, com visão geral do próprio condomínio e possibilidade de cadastrar lotes. | Visão inicial do responsável; detalhes das demais ações ainda precisam ser definidos. |
+| Admin (`admin`) | Síndico vinculado a um único condomínio; terá tela própria para visão geral e gerenciamento desse condomínio, incluindo cadastro de lotes/residências. | Decisão confirmada em 15/12/2026; tela específica ainda pendente. |
 | Superadmin (`superadmin`) | Uso pelo responsável e pela equipe, com gestão global pelo dashboard. | Direção solicitada; operações específicas ainda exigem detalhamento. |
 
 O superadmin permanece global. O admin representa a gestão de um condomínio. A expressão “gerenciar tudo” define o alcance administrativo pretendido, mas não elimina controles de segurança, auditoria ou preservação dos dados.
+
+Para o admin, o fluxo pretendido é entrar e encontrar diretamente o gerenciamento do seu condomínio, sem precisar escolher entre condomínios. A interface deve mostrar apenas informações e ações desse vínculo. O backend deve impor o mesmo limite em cada rota; o vínculo existente em `User.condo_id` é a base para isso. A tela atual de gestão por condomínio pode servir de referência funcional e visual, mas a nova experiência do síndico ainda precisa ser desenhada e implementada.
 
 O código atual utiliza a entidade `House` para residências, identificadas por quadra e número. O cadastro de “lotes” mencionado para o admin precisa ser alinhado a essa nomenclatura; ainda não foi decidida a criação de uma entidade separada.
 
@@ -81,7 +83,7 @@ Pauta a confirmar com a equipe:
 
 - Stack do front-end e integração com a autenticação existente.
 - Limites exatos da área do porteiro e das ações sobre QR Codes.
-- Atribuições do síndico/admin e significado de lotes no modelo atual.
+- Detalhes das ações do síndico/admin e significado de lotes no modelo atual.
 - Escopo da gestão global, incluindo eventual criação de outros superadmins, indisponível no formulário atual.
 - Fluxo de redefinição de senha e prioridade da investigação do Workbench.
 
