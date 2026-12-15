@@ -763,3 +763,10 @@ def public_route(token: str, request: Request, db: Session = Depends(db_dep)):
 @app.get("/api/health")
 def api_health():
     return {"ok": True}
+
+
+# Camada JSON para o frontend React. Deve ser importada por ultimo, pois
+# reutiliza as funcoes definidas acima.
+from .api import router as api_router  # noqa: E402
+
+app.include_router(api_router)
