@@ -6,3 +6,7 @@ __pycache__/
 node_modules/
 frontend/dist/
 *.tsbuildinfo
+
+# Credenciais de teste do frontend (somente desenvolvimento)
+frontend/.env.*.local
+frontend/.env.local
