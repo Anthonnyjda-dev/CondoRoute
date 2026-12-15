@@ -1,32 +1,32 @@
-import { PanelDescription, PanelHead, PanelRoot } from './styles'
+import { PanelBody, PanelFooter, PanelHead, PanelRoot } from './styles'
 import type { PanelProps } from './types'
 
 export function Panel({
   title,
-  description,
+  subtitle,
   aside,
   flush,
+  footer,
   headingLevel = 2,
   className,
   children,
 }: PanelProps) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3'
   return (
-    <PanelRoot $flush={flush} className={className}>
-      {title && (
-        <PanelHead style={flush ? { padding: '20px 24px 0' } : undefined}>
-          <Heading>{title}</Heading>
-          {aside}
+    <PanelRoot className={className}>
+      {(title || aside) && (
+        <PanelHead>
+          <div className="titles">
+            {title && <Heading>{title}</Heading>}
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+          {aside && <div className="aside">{aside}</div>}
         </PanelHead>
       )}
-      {description && (
-        <PanelDescription style={flush ? { padding: '0 24px' } : undefined}>
-          {description}
-        </PanelDescription>
-      )}
-      {children}
+      <PanelBody $flush={flush}>{children}</PanelBody>
+      {footer && <PanelFooter>{footer}</PanelFooter>}
     </PanelRoot>
   )
 }
 
-export { Actions, Columns, FormRow, InlineForm, Inset, Spaced, Stack } from './styles'
+export { Actions, Columns, FormRow, Inset, Spaced, Stack, Toolbar } from './styles'

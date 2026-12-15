@@ -45,6 +45,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [mode])
 
   const setMode = useCallback((next: ThemeMode) => {
+    // Liga as transições globais de cor só durante a troca (ver GlobalStyle).
+    const root = document.documentElement
+    root.setAttribute('data-theme-switching', '')
+    window.setTimeout(() => root.removeAttribute('data-theme-switching'), 320)
     setModeState(next)
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next)

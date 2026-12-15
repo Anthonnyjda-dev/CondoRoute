@@ -22,6 +22,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback(
     (severity: 'success' | 'error' | 'info', detail: string) => {
+      // Um aviso por vez: o novo substitui o anterior (evita pilha de toasts).
+      ref.current?.clear()
       ref.current?.show({
         severity,
         detail,

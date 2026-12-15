@@ -1,19 +1,9 @@
 import type { ReactNode } from 'react'
-import styled from 'styled-components'
+import { RefreshCw } from 'lucide-react'
 import { errorMessage } from '../../hooks/useErrorMessage'
 import { Button } from '../Button'
-import { Notice } from '../Notice'
+import { EmptyState } from '../EmptyState'
 import { Spinner } from '../Spinner'
-
-const Center = styled.div<{ $column?: boolean }>`
-  display: flex;
-  flex-direction: ${({ $column }) => ($column ? 'column' : 'row')};
-  align-items: center;
-  justify-content: center;
-  gap: ${({ theme }) => theme.space(3)};
-  padding: ${({ theme }) => theme.space(12)} 0;
-  color: ${({ theme }) => theme.colors.muted};
-`
 
 interface QueryLike {
   isPending: boolean
@@ -24,26 +14,37 @@ interface QueryLike {
 
 interface QueryStateProps {
   query: QueryLike
+  /** Esqueleto exibido durante o carregamento (padrão: spinner). */
+  skeleton?: ReactNode
   children: ReactNode
 }
 
-/** Carregando / erro com nova tentativa / conteúdo. */
-export function QueryState({ query, children }: QueryStateProps) {
+/** Carregando (skeleton) / erro com nova tentativa / conteúdo. */
+export function QueryState({ query, skeleton, children }: QueryStateProps) {
   if (query.isPending) {
     return (
-      <Center>
-        <Spinner label="Carregando" /> Carregando…
-      </Center>
+      <>
+        {skeleton ?? (
+          <div style={{ display: 'grid', placeItems: 'center', padding: 48 }}>
+            <Spinner label="Carregando" size={26} />
+          </div>
+        )}
+      </>
     )
   }
   if (query.isError) {
     return (
-      <Center $column>
-        <Notice tone="danger">{errorMessage(query.error)}</Notice>
-        <Button variant="secondary" onClick={() => query.refetch()}>
-          Tentar novamente
-        </Button>
-      </Center>
+      <EmptyState
+        kind="error"
+        title="Não foi possível carregar"
+        action={
+          <Button intent="neutral" icon={<RefreshCw aria-hidden="true" />} onClick={() => query.refetch()}>
+            Tentar novamente
+          </Button>
+        }
+      >
+        {errorMessage(query.error)}
+      </EmptyState>
     )
   }
   return <>{children}</>

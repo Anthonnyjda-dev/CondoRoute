@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Intent } from '../Button/types'
 
 export interface ConfirmDialogProps {
   open: boolean
@@ -6,7 +7,9 @@ export interface ConfirmDialogProps {
   children: ReactNode
   confirmLabel: string
   cancelLabel?: string
-  /** `danger` usa o botão sólido vermelho para ações irreversíveis. */
+  /** Intenção do botão de confirmar (define cor e ícone); padrão `save`. */
+  intent?: Intent
+  /** `danger` usa o botão vermelho sólido para ações irreversíveis. */
   tone?: 'default' | 'danger'
   loading?: boolean
   onConfirm: () => void

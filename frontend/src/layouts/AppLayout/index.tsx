@@ -1,60 +1,47 @@
-import { useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Building2, LayoutDashboard, LogOut, Menu, QrCode, Users, X } from 'lucide-react'
-import { Brand } from '../../components/Brand'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Building2, LayoutDashboard, QrCode, Users } from 'lucide-react'
+import { Sidebar, type NavGroup } from '../../components/Sidebar'
+import { Topbar } from '../../components/Topbar'
 import { useAuth } from '../../contexts/AuthContext'
+import { SidebarProvider } from '../../contexts/SidebarContext'
 import { useToast } from '../../contexts/ToastContext'
-import type { Role } from '../../types/api'
-import {
-  Account,
-  Caption,
-  Content,
-  Footer,
-  Main,
-  MenuButton,
-  Nav,
-  Shell,
-  Sidebar,
-  SidebarBody,
-  SidebarTop,
-  SkipLink,
-} from './styles'
+import { Column, Footer, Main, Page, Shell, SkipLink } from './styles'
 
-const roleLabel: Record<Role, string> = {
-  superadmin: 'Superadmin',
-  admin: 'Administrador',
-  porter: 'Porteiro',
-}
-
-interface NavItem {
-  to: string
-  label: string
-  icon: typeof QrCode
-  /** Prefixos de rota que mantêm o item destacado. */
-  match: string[]
-}
-
-const adminItems: NavItem[] = [
-  { to: '/dashboard', label: 'Visão geral', icon: LayoutDashboard, match: ['/dashboard'] },
-  { to: '/portaria', label: 'Portaria e QR', icon: QrCode, match: ['/portaria'] },
-  { to: '/manage', label: 'Condomínios', icon: Building2, match: ['/manage', '/condominios'] },
-  { to: '/usuarios', label: 'Usuários e permissões', icon: Users, match: ['/usuarios', '/users'] },
-]
-const porterItems: NavItem[] = [
-  { to: '/portaria', label: 'Portaria e QR Code', icon: QrCode, match: ['/portaria'] },
+const adminGroups: NavGroup[] = [
+  {
+    label: 'Painel',
+    items: [{ to: '/dashboard', label: 'Visão geral', icon: LayoutDashboard, match: ['/dashboard'] }],
+  },
+  {
+    label: 'Operação',
+    items: [{ to: '/portaria', label: 'Portaria e QR', icon: QrCode, match: ['/portaria'] }],
+  },
+  {
+    label: 'Cadastros',
+    items: [{ to: '/manage', label: 'Condomínios', icon: Building2, match: ['/manage', '/condominios'] }],
+  },
+  {
+    label: 'Sistema',
+    items: [{ to: '/usuarios', label: 'Usuários e permissões', icon: Users, match: ['/usuarios', '/users'] }],
+  },
 ]
 
-/** Estrutura autenticada: barra lateral por perfil + conteúdo da página. */
+const porterGroups: NavGroup[] = [
+  {
+    label: 'Operação',
+    items: [{ to: '/portaria', label: 'Portaria e QR Code', icon: QrCode, match: ['/portaria'] }],
+  },
+]
+
+/** Estrutura autenticada: barra lateral recolhível + barra superior + página. */
 export function AppLayout() {
   const { user, logout } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const [open, setOpen] = useState(false)
 
   if (!user) return null
   const isPorter = user.role === 'porter'
-  const items = isPorter ? porterItems : adminItems
 
   const onLogout = async () => {
     try {
@@ -66,57 +53,26 @@ export function AppLayout() {
   }
 
   return (
-    <Shell>
-      <SkipLink href="#conteudo">Ir para o conteúdo</SkipLink>
-      <Sidebar>
-        <SidebarTop>
-          <Brand tone="light" />
-          <MenuButton
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls="menu-principal"
-            aria-label={open ? 'Fechar menu' : 'Abrir menu'}
-          >
-            {open ? <X size={20} /> : <Menu size={20} />}
-          </MenuButton>
-        </SidebarTop>
-        <SidebarBody id="menu-principal" $open={open}>
-          <Caption>{isPorter ? 'PORTARIA' : 'GESTÃO DE ACESSOS'}</Caption>
-          <Nav aria-label="Navegação principal">
-            {items.map(({ to, label, icon: Icon, match }) => {
-              const current = match.some((m) => pathname === m || pathname.startsWith(`${m}/`))
-              return (
-                <NavLink
-                  key={to}
-                  to={to}
-                  aria-current={current ? 'page' : undefined}
-                  onClick={() => setOpen(false)}
-                >
-                  <Icon size={18} aria-hidden="true" />
-                  {label}
-                </NavLink>
-              )
-            })}
-          </Nav>
-          <Account>
-            <div className="name">{user.name}</div>
-            <span className="role">{roleLabel[user.role]}</span>
-            <button type="button" onClick={onLogout}>
-              <LogOut size={16} aria-hidden="true" />
-              Sair da conta
-            </button>
-          </Account>
-        </SidebarBody>
-      </Sidebar>
-      <Main>
-        <Content id="conteudo" tabIndex={-1}>
-          <Outlet />
-        </Content>
-        <Footer>
-          CondoRoute · Gestão e orientação de acesso · Use somente informações verificadas
-        </Footer>
-      </Main>
-    </Shell>
+    <SidebarProvider>
+      <Shell>
+        <SkipLink href="#conteudo">Ir para o conteúdo</SkipLink>
+        <Sidebar groups={isPorter ? porterGroups : adminGroups} pathname={pathname} />
+        <Column>
+          <Topbar
+            user={user}
+            area={isPorter ? 'Painel da portaria' : 'Painel administrativo'}
+            onLogout={onLogout}
+          />
+          <Main id="conteudo" tabIndex={-1}>
+            <Page key={pathname}>
+              <Outlet />
+            </Page>
+          </Main>
+          <Footer>
+            CondoRoute · Gestão e orientação de acesso · Use somente informações verificadas
+          </Footer>
+        </Column>
+      </Shell>
+    </SidebarProvider>
   )
 }

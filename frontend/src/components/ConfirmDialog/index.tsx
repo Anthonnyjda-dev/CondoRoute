@@ -9,11 +9,13 @@ export function ConfirmDialog({
   children,
   confirmLabel,
   cancelLabel = 'Cancelar',
+  intent,
   tone = 'default',
   loading,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const danger = tone === 'danger'
   return (
     <Modal
       open={open}
@@ -22,11 +24,12 @@ export function ConfirmDialog({
       width={440}
       footer={
         <>
-          <Button variant="secondary" onClick={onCancel} disabled={loading}>
+          <Button intent="cancel" onClick={onCancel} disabled={loading}>
             {cancelLabel}
           </Button>
           <Button
-            variant={tone === 'danger' ? 'dangerSolid' : 'primary'}
+            intent={intent ?? (danger ? 'delete' : 'approve')}
+            solid={danger}
             onClick={onConfirm}
             loading={loading}
           >

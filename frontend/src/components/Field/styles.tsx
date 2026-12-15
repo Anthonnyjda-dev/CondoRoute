@@ -25,7 +25,7 @@ export const ErrorText = styled.p`
 
 export const controlStyles = css<{ $invalid?: boolean }>`
   width: 100%;
-  min-height: 40px;
+  height: ${({ theme }) => theme.control.md};
   padding: 0 ${({ theme }) => theme.space(3)};
   background: ${({ theme }) => theme.colors.surface};
   color: ${({ theme }) => theme.colors.ink};

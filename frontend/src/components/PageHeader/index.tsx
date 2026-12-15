@@ -1,14 +1,11 @@
-import { useEffect } from 'react'
-import { ShieldCheck } from 'lucide-react'
-import { useAuth } from '../../contexts/AuthContext'
-import { ThemeToggle } from '../ThemeToggle'
-import { Aside, Eyebrow, Heading, Root, SecurePill } from './styles'
+import { Fragment, useEffect } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Actions, Crumbs, Heading, Root } from './styles'
 import type { PageHeaderProps } from './types'
 
-/** Cabeçalho de página; também atualiza o título da aba do navegador. */
-export function PageHeader({ title, subtitle }: PageHeaderProps) {
-  const { user } = useAuth()
-
+/** Cabeçalho de página: trilha, título, subtítulo e ação principal. */
+export function PageHeader({ title, subtitle, actions, breadcrumb }: PageHeaderProps) {
   useEffect(() => {
     document.title = `${title} · CondoRoute`
   }, [title])
@@ -16,19 +13,24 @@ export function PageHeader({ title, subtitle }: PageHeaderProps) {
   return (
     <Root>
       <Heading>
-        <Eyebrow>
-          CONDO ROUTE / {user?.role === 'porter' ? 'PAINEL DA PORTARIA' : 'PAINEL ADMINISTRATIVO'}
-        </Eyebrow>
+        {breadcrumb && breadcrumb.length > 0 && (
+          <Crumbs aria-label="Trilha de navegação">
+            <ol>
+              {breadcrumb.map((crumb, i) => (
+                <Fragment key={crumb.label}>
+                  <li>
+                    {crumb.to ? <Link to={crumb.to}>{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}
+                    {i < breadcrumb.length - 1 && <ChevronRight size={14} aria-hidden="true" />}
+                  </li>
+                </Fragment>
+              ))}
+            </ol>
+          </Crumbs>
+        )}
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}
       </Heading>
-      <Aside>
-        <SecurePill>
-          <ShieldCheck size={14} aria-hidden="true" />
-          Sessão segura
-        </SecurePill>
-        <ThemeToggle />
-      </Aside>
+      {actions && <Actions>{actions}</Actions>}
     </Root>
   )
 }
