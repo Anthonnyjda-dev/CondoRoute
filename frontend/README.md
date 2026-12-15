@@ -54,3 +54,39 @@ src/
   página pública.
 - **Erros**: a API devolve os mesmos códigos HTTP das rotas HTML (401, 403, 404, 409, 422).
   O cliente converte em mensagens em português; 401 fora do login devolve ao login.
+
+## Sistema de design
+
+- **Tokens** (`src/styles/theme.ts`) e **paletas** (`GlobalStyle.tsx`): cores por papel, alturas únicas
+  de controle (32/40/44 px), raios, sombras e movimento. O tema escuro usa degraus de superfície
+  (fundo < cartão < elevado) e botões primários invertidos; não é uma inversão do claro. A troca
+  de tema é animada (240 ms) e a escolha é salva.
+- **Botões** (`components/Button`): `intent` define cor **e** ícone, para a mesma ação ter sempre o
+  mesmo visual: `create`/`generate` (primária), `save`/`approve` (verde), `edit`/`reactivate`
+  (destaque), `delete`/`reject`/`revoke` (vermelho), `cancel`/`view`/`back`/`download`/`external`/`copy`
+  (neutro). Estados: hover, active (desce 1 px), focus-visible, disabled e loading (spinner no lugar
+  do ícone, sem mudar a largura). `iconOnly` vira rótulo acessível + tooltip.
+- **Sidebar** (`components/Sidebar`): recolhível (248 ↔ 72 px, 240 ms), com realce deslizante
+  no item ativo, hover que "plana" entre itens, tooltips quando recolhida e gaveta no celular.
+  A preferência fica em `localStorage` (`condoroute-sidebar`).
+- **Tabelas e paginação**: `Table` (PrimeReact `DataTable` com pele própria), colunas secundárias
+  somem no celular (`hide-sm`) e `Pagination` numerada com intervalo "Mostrando 11–20 de 23".
+- **Carregamento**: `Skeleton*` (aparecem após 160 ms) no lugar de spinners; `QueryState` trata
+  erro com nova tentativa.
+- **Referências usadas**: Fluid Functionalism (tempos de movimento, realce que desliza, tooltip,
+  menu), DevSloka (estados vazio/erro com ícone, cartões de rádio, indicador deslizante das abas)
+  e PrimeReact (`DataTable`, `Dialog`, `Toast`).
+
+## Credenciais de teste no login (somente desenvolvimento)
+
+Em `npm run dev`, escolher **Admin** ou **Porteiro** preenche e-mail e senha de teste.
+
+```bash
+cp .env.development.example .env.development.local   # ajuste os valores (arquivo ignorado pelo git)
+python ../scripts/seed_dev_users.py                   # cria esses usuários no banco de desenvolvimento
+```
+
+- O código lê `import.meta.env.DEV`, que o Vite troca por `false` em `vite build`; o `dist/` não
+  contém as credenciais (verificado) e o seed recusa `APP_ENV=production`.
+- Funcionalidade **temporária**: para remover, apague `src/utils/devCredentials.ts`, o `useEffect` e o
+  `DevBanner` de `pages/Login`, `.env.development.example` e `scripts/seed_dev_users.py`.
